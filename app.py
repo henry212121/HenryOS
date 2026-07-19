@@ -1,14 +1,15 @@
-# app.py
-
 from __future__ import annotations
 
 import streamlit as st
 
 from config.settings import get_settings
-from database.session import initialize_database
+from database.session import SessionLocal, initialize_database
+from services.case_service import CaseService
+from ui.cases import render_cases_page
+from ui.dashboard import render_dashboard
 
 
-def configure_page() -> None:
+def configure_page() ->None:
     st.set_page_config(
         page_title="HenryOS v0.2",
         page_icon="🛰️",
@@ -17,29 +18,34 @@ def configure_page() -> None:
     )
 
 
-def render_home() -> None:
-    settings = get_settings()
-
-    st.title(settings.app_name)
-    st.caption(f"Version {settings.app_version}")
-
-    st.success("HenryOS initialized successfully.")
-
-    st.markdown("## System Information")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.metric("Environment", settings.environment)
-
-    with col2:
-        st.metric("Database", settings.database_url)
-
-
 def main() -> None:
     configure_page()
     initialize_database()
-    render_home()
+
+    settings = get_settings()
+
+    session = SessionLocal()
+    service = CaseService(session)
+
+    try:
+        st.sidebar.title(settings.app_name)
+
+        page = st.sidebar.radio(
+            "Navigation",
+            [
+                "Dashboard",
+                "Cases",
+            ],
+        )
+
+        if page == "Dashboard":
+            render_dashboard(service)
+
+        elif page == "Cases":
+            render_cases_page(service)
+
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":
